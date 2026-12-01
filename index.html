@@ -809,12 +809,44 @@
                     </div>
                 </div>
 
+                <!-- 업체별 · 달별 선택 및 보기 방식 컨트롤 바 -->
+                <div class="px-4 py-2.5 bg-emerald-50/80 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs flex-shrink-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+                            <span>업체:</span>
+                            <select id="excelCompanyFilter" onchange="onExcelFilterChange()" class="px-2.5 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="전체">전체 업체</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+                            <span>월별:</span>
+                            <select id="excelMonthFilter" onchange="onExcelFilterChange()" class="px-2.5 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="전체">전체 월</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+                            <span>구분:</span>
+                            <select id="excelGroupMode" onchange="onExcelFilterChange()" class="px-2.5 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="company-month">업체별 → 달별</option>
+                                <option value="month-company">달별 → 업체별</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="button" onclick="resetExcelModalFilters()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-[11px] transition-colors">
+                        전체 보기
+                    </button>
+                </div>
+
+                <!-- 업체 × 월별 건수 요약 칩 -->
+                <div id="excelSummaryChips" class="px-4 py-2 bg-white border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] flex-shrink-0"></div>
+
                 <div class="p-4 flex-1 overflow-auto bg-slate-50">
                     <div class="overflow-x-auto border border-slate-300 rounded-lg bg-white shadow-inner">
                         <table class="min-w-full text-xs text-left border-collapse font-sans">
                             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 sticky top-0 shadow-sm">
                                 <tr>
                                     <th class="py-2.5 px-3 border-r border-slate-300 text-center bg-slate-200 text-slate-600 w-12 font-mono">#</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-300 min-w-[84px] text-center">월</th>
                                     <th class="py-2.5 px-4 border-r border-slate-300 min-w-[120px]">업체명</th>
                                     <th class="py-2.5 px-3 border-r border-slate-300 min-w-[100px] text-center">작업일자</th>
                                     <th class="py-2.5 px-4 border-r border-slate-300 min-w-[140px]">작업장소</th>
@@ -2867,27 +2899,93 @@
             }
         });
 
+        let excelModalCompany = '전체';
+        let excelModalMonth = '전체';
+        let excelModalGroupMode = 'company-month';
+
+        function getNoteMonthKey(note) {
+            if (note && note.workDate && note.workDate.length >= 7) {
+                return note.workDate.slice(0, 7);
+            }
+            return '미지정';
+        }
+
+        function populateExcelFilterDropdowns() {
+            const compSelect = document.getElementById('excelCompanyFilter');
+            const monthSelect = document.getElementById('excelMonthFilter');
+            const groupSelect = document.getElementById('excelGroupMode');
+
+            const companies = [...new Set(notes.map(n => n.companyName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+            const months = [...new Set(notes.map(n => getNoteMonthKey(n)).filter(m => m !== '미지정'))].sort((a, b) => b.localeCompare(a));
+
+            if (compSelect) {
+                compSelect.innerHTML = `<option value="전체">전체 업체 (${notes.length}건)</option>` +
+                    companies.map(c => {
+                        const cnt = notes.filter(n => n.companyName === c).length;
+                        return `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${cnt}건)</option>`;
+                    }).join('');
+                if (excelModalCompany !== '전체' && !companies.includes(excelModalCompany)) {
+                    excelModalCompany = '전체';
+                }
+                compSelect.value = excelModalCompany;
+            }
+
+            if (monthSelect) {
+                monthSelect.innerHTML = `<option value="전체">전체 월 (${notes.length}건)</option>` +
+                    months.map(m => {
+                        const cnt = notes.filter(n => getNoteMonthKey(n) === m).length;
+                        return `<option value="${escapeHtml(m)}">${escapeHtml(m)} (${cnt}건)</option>`;
+                    }).join('');
+                if (excelModalMonth !== '전체' && !months.includes(excelModalMonth)) {
+                    excelModalMonth = '전체';
+                }
+                monthSelect.value = excelModalMonth;
+            }
+
+            if (groupSelect) {
+                groupSelect.value = excelModalGroupMode;
+            }
+        }
+
+        function onExcelFilterChange() {
+            const compSelect = document.getElementById('excelCompanyFilter');
+            const monthSelect = document.getElementById('excelMonthFilter');
+            const groupSelect = document.getElementById('excelGroupMode');
+            if (compSelect) excelModalCompany = compSelect.value;
+            if (monthSelect) excelModalMonth = monthSelect.value;
+            if (groupSelect) excelModalGroupMode = groupSelect.value;
+            renderExcelPreviewContent();
+        }
+
+        function resetExcelModalFilters() {
+            excelModalCompany = '전체';
+            excelModalMonth = '전체';
+            populateExcelFilterDropdowns();
+            renderExcelPreviewContent();
+        }
+
+        function selectExcelQuickPair(comp, month) {
+            excelModalCompany = comp;
+            excelModalMonth = month;
+            populateExcelFilterDropdowns();
+            renderExcelPreviewContent();
+        }
+
         function getFilteredExportData() {
             let exportNotes = [...notes];
             let fileNameCompany = '전체업체';
+            let fileNameMonth = '전체월';
 
-            if (currentCompany !== '전체') {
-                exportNotes = exportNotes.filter(n => n.companyName === currentCompany);
-                fileNameCompany = currentCompany.replace(/[/\\?%*:|"<>]/g, '_');
-            } else {
-                exportNotes.sort((a, b) => {
-                    const compA = a.companyName || '';
-                    const compB = b.companyName || '';
-                    if (compA === compB) return (b.workDate || '').localeCompare(a.workDate || '');
-                    return compA.localeCompare(compB, 'ko');
-                });
+            if (excelModalCompany !== '전체') {
+                exportNotes = exportNotes.filter(n => n.companyName === excelModalCompany);
+                fileNameCompany = excelModalCompany.replace(/[/\\?%*:|"<>]/g, '_');
             }
 
-            if (selectedDateFilter) {
-                exportNotes = exportNotes.filter(n => n.workDate === selectedDateFilter);
-            } else if (selectedMonthFilter) {
-                exportNotes = exportNotes.filter(n => n.workDate && n.workDate.startsWith(selectedMonthFilter));
+            if (excelModalMonth !== '전체') {
+                exportNotes = exportNotes.filter(n => getNoteMonthKey(n) === excelModalMonth);
+                fileNameMonth = excelModalMonth.replace(/\./g, '');
             }
+
             if (searchQuery) {
                 exportNotes = exportNotes.filter(n =>
                     (n.companyName && n.companyName.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -2897,56 +2995,152 @@
                 );
             }
 
+            exportNotes.sort((a, b) => {
+                const compA = a.companyName || '';
+                const compB = b.companyName || '';
+                const monthA = getNoteMonthKey(a);
+                const monthB = getNoteMonthKey(b);
+                if (excelModalGroupMode === 'month-company') {
+                    if (monthA !== monthB) return monthB.localeCompare(monthA);
+                    if (compA !== compB) return compA.localeCompare(compB, 'ko');
+                } else {
+                    if (compA !== compB) return compA.localeCompare(compB, 'ko');
+                    if (monthA !== monthB) return monthB.localeCompare(monthA);
+                }
+                return (b.workDate || '').localeCompare(a.workDate || '');
+            });
+
             const now = new Date();
             const dateStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-            const filename = `작업일지_${fileNameCompany}_${dateStamp}.csv`;
+            const filename = `작업일지_${fileNameCompany}_${fileNameMonth}_${dateStamp}.csv`;
 
             return {
                 notes: exportNotes,
                 filename: filename,
-                companyName: fileNameCompany
+                companyName: fileNameCompany,
+                monthLabel: excelModalMonth
             };
         }
 
-        function openExcelPreviewModal() {
+        function renderExcelSummaryChips(filteredNotes) {
+            const summaryEl = document.getElementById('excelSummaryChips');
+            if (!summaryEl) return;
+
+            const pairCounts = new Map();
+            filteredNotes.forEach(n => {
+                const comp = n.companyName || '미지정';
+                const ym = getNoteMonthKey(n);
+                const key = excelModalGroupMode === 'month-company' ? `${ym}|||${comp}` : `${comp}|||${ym}`;
+                pairCounts.set(key, {
+                    comp,
+                    ym,
+                    count: (pairCounts.get(key)?.count || 0) + 1
+                });
+            });
+
+            if (pairCounts.size === 0) {
+                summaryEl.innerHTML = `<span class="text-slate-400">업체별 · 월별 요약 항목이 없습니다.</span>`;
+                return;
+            }
+
+            summaryEl.innerHTML = `<span class="font-bold text-slate-500 flex-shrink-0">요약:</span>` +
+                Array.from(pairCounts.values()).map(p => {
+                    const label = excelModalGroupMode === 'month-company'
+                        ? `${p.ym} · ${p.comp} (${p.count}건)`
+                        : `${p.comp} · ${p.ym} (${p.count}건)`;
+                    const safeComp = escapeHtml(p.comp).replace(/'/g, "\\'");
+                    const safeYm = escapeHtml(p.ym).replace(/'/g, "\\'");
+                    return `<button type="button" onclick="selectExcelQuickPair('${safeComp}', '${safeYm}')" class="px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold whitespace-nowrap flex-shrink-0 transition-colors">${label}</button>`;
+                }).join('');
+        }
+
+        function renderExcelPreviewContent() {
             const data = getFilteredExportData();
-            const modal = document.getElementById('excelPreviewModal');
             const fileNameEl = document.getElementById('excelModalFileName');
             const subtitleEl = document.getElementById('excelModalSubtitle');
             const tbody = document.getElementById('excelPreviewTableBody');
-            if (!modal || !fileNameEl || !subtitleEl || !tbody) return;
+            if (!fileNameEl || !subtitleEl || !tbody) return;
 
             fileNameEl.textContent = data.filename;
-            subtitleEl.textContent = `현재 필터(업체: ${currentCompany}, 날짜: ${selectedDateFilter || (selectedMonthFilter ? selectedMonthFilter + ' 월별' : '전체')}) 기준 총 ${data.notes.length}건이 엑셀로 추출됩니다.`;
+            const modeLabel = excelModalGroupMode === 'month-company' ? '달별 → 업체별' : '업체별 → 달별';
+            subtitleEl.textContent = `업체: ${excelModalCompany} · 월: ${excelModalMonth} · ${modeLabel} 기준 총 ${data.notes.length}건`;
+
+            renderExcelSummaryChips(data.notes);
 
             if (data.notes.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="py-12 text-center text-slate-400">
+                        <td colspan="8" class="py-12 text-center text-slate-400">
                             <i data-lucide="sheet" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
-                            추출할 작업일지 내역이 없습니다. 새 일지를 작성하거나 필터를 해제해 주세요.
+                            선택한 업체·월 조건에 해당하는 작업일지가 없습니다.
                         </td>
                     </tr>
                 `;
             } else {
-                tbody.innerHTML = data.notes.map((n, idx) => {
-                    const content = n.workContent || n.content || '';
-                    const photoCount = n.photos ? n.photos.length : 0;
-                    return `
-                        <tr class="hover:bg-emerald-50/50 transition-colors">
-                            <td class="py-2 px-3 border-r border-slate-300 text-center font-mono text-slate-500 bg-slate-50">${idx + 1}</td>
-                            <td class="py-2 px-4 border-r border-slate-300 font-semibold text-slate-900">${escapeHtml(n.companyName || '-')}</td>
-                            <td class="py-2 px-3 border-r border-slate-300 text-center font-mono text-slate-700">${escapeHtml(n.workDate || '-')}</td>
-                            <td class="py-2 px-4 border-r border-slate-300 text-slate-800">${escapeHtml(n.location || '-')}</td>
-                            <td class="py-2 px-4 border-r border-slate-300 text-slate-700 whitespace-pre-line leading-relaxed max-w-sm truncate" title="${escapeHtml(content)}">${escapeHtml(content || '-')}</td>
-                            <td class="py-2 px-3 border-r border-slate-300 text-center font-medium ${photoCount > 0 ? 'text-blue-600 font-bold' : 'text-slate-400'}">${photoCount}장</td>
-                            <td class="py-2 px-4 text-slate-500 font-mono text-[11px]">${escapeHtml(n.createdAtString || '-')}</td>
+                const groups = new Map();
+                data.notes.forEach(n => {
+                    const comp = n.companyName || '미지정';
+                    const ym = getNoteMonthKey(n);
+                    const gKey = excelModalGroupMode === 'month-company' ? `${ym}|||${comp}` : `${comp}|||${ym}`;
+                    if (!groups.has(gKey)) {
+                        groups.set(gKey, { comp, ym, items: [] });
+                    }
+                    groups.get(gKey).items.push(n);
+                });
+
+                let rowNum = 0;
+                const rowsHtml = [];
+                groups.forEach(g => {
+                    const groupTitle = excelModalGroupMode === 'month-company'
+                        ? `📅 ${g.ym} · 🏢 ${g.comp} (${g.items.length}건)`
+                        : `🏢 ${g.comp} · 📅 ${g.ym} (${g.items.length}건)`;
+                    rowsHtml.push(`
+                        <tr class="bg-emerald-50/90 border-y border-emerald-200">
+                            <td colspan="8" class="py-2 px-4 font-bold text-emerald-900 text-xs">${groupTitle}</td>
                         </tr>
-                    `;
-                }).join('');
+                    `);
+
+                    g.items.forEach(n => {
+                        rowNum++;
+                        const ym = getNoteMonthKey(n);
+                        const content = n.workContent || n.content || '';
+                        const photoCount = n.photos ? n.photos.length : 0;
+                        rowsHtml.push(`
+                            <tr class="hover:bg-emerald-50/40 transition-colors">
+                                <td class="py-2 px-3 border-r border-slate-300 text-center font-mono text-slate-500 bg-slate-50">${rowNum}</td>
+                                <td class="py-2 px-3 border-r border-slate-300 text-center font-mono font-semibold text-emerald-700">${escapeHtml(ym)}</td>
+                                <td class="py-2 px-4 border-r border-slate-300 font-semibold text-slate-900">${escapeHtml(n.companyName || '-')}</td>
+                                <td class="py-2 px-3 border-r border-slate-300 text-center font-mono text-slate-700">${escapeHtml(n.workDate || '-')}</td>
+                                <td class="py-2 px-4 border-r border-slate-300 text-slate-800">${escapeHtml(n.location || '-')}</td>
+                                <td class="py-2 px-4 border-r border-slate-300 text-slate-700 whitespace-pre-line leading-relaxed max-w-sm truncate" title="${escapeHtml(content)}">${escapeHtml(content || '-')}</td>
+                                <td class="py-2 px-3 border-r border-slate-300 text-center font-medium ${photoCount > 0 ? 'text-blue-600 font-bold' : 'text-slate-400'}">${photoCount}장</td>
+                                <td class="py-2 px-4 text-slate-500 font-mono text-[11px]">${escapeHtml(n.createdAtString || '-')}</td>
+                            </tr>
+                        `);
+                    });
+                });
+                tbody.innerHTML = rowsHtml.join('');
             }
 
             if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openExcelPreviewModal() {
+            const modal = document.getElementById('excelPreviewModal');
+            if (!modal) return;
+
+            excelModalCompany = currentCompany || '전체';
+            if (selectedDateFilter && selectedDateFilter.length >= 7) {
+                excelModalMonth = selectedDateFilter.slice(0, 7);
+            } else if (selectedMonthFilter) {
+                excelModalMonth = selectedMonthFilter;
+            } else {
+                excelModalMonth = '전체';
+            }
+
+            populateExcelFilterDropdowns();
+            renderExcelPreviewContent();
+
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -2966,8 +3160,9 @@
                 return;
             }
 
-            const headers = ['업체명', '작업일자', '작업장소', '작업완료내용', '첨부사진 수', '작성일시'];
+            const headers = ['월', '업체명', '작업일자', '작업장소', '작업완료내용', '첨부사진 수', '작성일시'];
             const rows = data.notes.map(n => [
+                getNoteMonthKey(n),
                 n.companyName || '',
                 n.workDate || '',
                 n.location || '',
@@ -2991,7 +3186,7 @@
             document.body.removeChild(downloadLink);
             URL.revokeObjectURL(downloadLink.href);
 
-            showWorklogToast(`${data.notes.length}건이 엑셀(${data.companyName})로 다운로드되었습니다.`);
+            showWorklogToast(`${data.notes.length}건이 엑셀(${data.companyName} · ${data.monthLabel})로 다운로드되었습니다.`);
         }
 
         function escapeCsvField(val) {
