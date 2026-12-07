@@ -2128,12 +2128,73 @@
         let calMonth = 11;
         let isCalendarVisible = true;
 
-        function initWorkLogSystem() {
+        const WORKLOG_IDB_NAME = 'GreenIslandWorklogDB';
+        const WORKLOG_IDB_STORE = 'worklogs';
+        let worklogIdbPromise = null;
+        let pendingWorklogPhotoCount = 0;
+
+        function openWorklogIDB() {
+            if (worklogIdbPromise) return worklogIdbPromise;
+            worklogIdbPromise = new Promise(resolve => {
+                try {
+                    if (!('indexedDB' in window)) {
+                        resolve(null);
+                        return;
+                    }
+                    const req = indexedDB.open(WORKLOG_IDB_NAME, 1);
+                    req.onupgradeneeded = evt => {
+                        const db = evt.target.result;
+                        if (!db.objectStoreNames.contains(WORKLOG_IDB_STORE)) {
+                            db.createObjectStore(WORKLOG_IDB_STORE, { keyPath: 'key' });
+                        }
+                    };
+                    req.onsuccess = evt => resolve(evt.target.result);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+            return worklogIdbPromise;
+        }
+
+        async function saveWorklogToIDB(list) {
+            const db = await openWorklogIDB();
+            if (!db) return false;
+            return new Promise(resolve => {
+                try {
+                    const tx = db.transaction(WORKLOG_IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(WORKLOG_IDB_STORE);
+                    store.put({ key: 'notes', list: list, updatedAt: Date.now() });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (e) {
+                    resolve(false);
+                }
+            });
+        }
+
+        async function loadWorklogFromIDB() {
+            const db = await openWorklogIDB();
+            if (!db) return null;
+            return new Promise(resolve => {
+                try {
+                    const tx = db.transaction(WORKLOG_IDB_STORE, 'readonly');
+                    const store = tx.objectStore(WORKLOG_IDB_STORE);
+                    const req = store.get('notes');
+                    req.onsuccess = () => resolve((req.result && Array.isArray(req.result.list)) ? req.result.list : null);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function initWorkLogSystem() {
             const today = new Date();
             calYear = today.getFullYear();
             calMonth = today.getMonth() + 1;
 
-            loadNotes();
+            await loadNotes();
             renderCalendar();
             updateCompanyFilters();
             renderLogsFeed();
@@ -2176,26 +2237,51 @@
             }
         }
 
-        function loadNotes() {
+        async function loadNotes() {
+            let idbNotes = null;
+            let lsNotes = null;
+
+            try {
+                idbNotes = await loadWorklogFromIDB();
+            } catch (e) {}
+
             try {
                 const saved = localStorage.getItem(WORKLOG_STORAGE_KEY);
                 if (saved) {
-                    const loaded = JSON.parse(saved);
-                    notes = loaded.filter(n => !String(n.id).startsWith('sample-'));
-                    saveNotesToLocalStorage();
-                } else {
-                    notes = [];
-                    saveNotesToLocalStorage();
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) lsNotes = parsed;
                 }
-            } catch (e) {
-                notes = [];
+            } catch (e) {}
+
+            const mergedMap = new Map();
+            if (Array.isArray(lsNotes)) {
+                lsNotes.filter(n => n && !String(n.id).startsWith('sample-')).forEach(n => mergedMap.set(String(n.id), n));
+            }
+            if (Array.isArray(idbNotes)) {
+                idbNotes.filter(n => n && !String(n.id).startsWith('sample-')).forEach(n => mergedMap.set(String(n.id), n));
+            }
+
+            notes = Array.from(mergedMap.values());
+            if (notes.length > 0 && (!Array.isArray(idbNotes) || idbNotes.length < notes.length)) {
+                await saveWorklogToIDB(notes);
             }
         }
 
-        function saveNotesToLocalStorage() {
+        async function saveNotesToLocalStorage() {
+            const idbOk = await saveWorklogToIDB(notes);
+            let lsOk = false;
             try {
                 localStorage.setItem(WORKLOG_STORAGE_KEY, JSON.stringify(notes));
-            } catch (e) {}
+                lsOk = true;
+            } catch (e) {
+                // localStorage 5MB 용량 초과 시 IndexedDB가 저장을 유지하므로 기존 초과 키만 정리
+                if (idbOk) {
+                    try {
+                        localStorage.removeItem(WORKLOG_STORAGE_KEY);
+                    } catch (_) {}
+                }
+            }
+            return idbOk || lsOk;
         }
 
         function getKoreanFormattedTimestamp(dateObj = new Date()) {
@@ -2685,10 +2771,17 @@
             if (!files.length) return;
 
             let processedCount = 0;
+            pendingWorklogPhotoCount += files.length;
             files.forEach(file => {
                 const reader = new FileReader();
+                reader.onerror = function() {
+                    pendingWorklogPhotoCount = Math.max(0, pendingWorklogPhotoCount - 1);
+                };
                 reader.onload = function(evt) {
                     const img = new Image();
+                    img.onerror = function() {
+                        pendingWorklogPhotoCount = Math.max(0, pendingWorklogPhotoCount - 1);
+                    };
                     img.onload = function() {
                         const canvas = document.createElement('canvas');
                         const maxDim = 1000;
@@ -2711,6 +2804,7 @@
                         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
                         tempModalPhotos.push(compressedBase64);
 
+                        pendingWorklogPhotoCount = Math.max(0, pendingWorklogPhotoCount - 1);
                         processedCount++;
                         if (processedCount === files.length) {
                             renderModalPhotoPreviews();
@@ -2748,8 +2842,13 @@
             if (window.lucide) window.lucide.createIcons();
         }
 
-        function handleSaveNote(event) {
+        async function handleSaveNote(event) {
             event.preventDefault();
+
+            if (pendingWorklogPhotoCount > 0) {
+                showWorklogToast('첨부 사진 처리 중입니다. 잠시 후 다시 저장해 주세요.', true);
+                return;
+            }
 
             const editId = document.getElementById('editNoteId').value;
             const rawDate = document.getElementById('inputDate').value;
@@ -2757,16 +2856,21 @@
             const location = document.getElementById('inputLocation').value.trim();
             const workContent = document.getElementById('inputWorkContent').value.trim();
             const formattedDate = formatDateDots(rawDate);
+            const backupNotes = [...notes];
+            let toastMsg = '새 작업일지가 저장되었습니다.';
 
             if (editId) {
                 const index = notes.findIndex(n => n.id === editId);
                 if (index !== -1) {
-                    notes[index].workDate = formattedDate;
-                    notes[index].companyName = companyName;
-                    notes[index].location = location;
-                    notes[index].workContent = workContent;
-                    notes[index].photos = [...tempModalPhotos];
-                    showWorklogToast('작업일지가 수정되었습니다.');
+                    notes[index] = {
+                        ...notes[index],
+                        workDate: formattedDate,
+                        companyName: companyName,
+                        location: location,
+                        workContent: workContent,
+                        photos: [...tempModalPhotos]
+                    };
+                    toastMsg = '작업일지가 수정되었습니다.';
                 }
             } else {
                 const newNote = {
@@ -2779,10 +2883,16 @@
                     photos: [...tempModalPhotos]
                 };
                 notes.unshift(newNote);
-                showWorklogToast('새 작업일지가 저장되었습니다.');
             }
 
-            saveNotesToLocalStorage();
+            const savedOk = await saveNotesToLocalStorage();
+            if (!savedOk) {
+                notes = backupNotes;
+                showWorklogToast('브라우저 저장 오류로 저장되지 않았습니다. 저장 공간을 확인해 주세요.', true);
+                return;
+            }
+
+            showWorklogToast(toastMsg);
             renderCalendar();
             updateCompanyFilters();
             renderLogsFeed();
