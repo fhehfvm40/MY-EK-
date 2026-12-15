@@ -4790,20 +4790,27 @@ ${note.thoughts}
             drawCheekBlush(595, 415);
             drawCheekBlush(429, 415);
 
-            // 눈 바로 아래 아담하고 귀여운 미소 입
+            // 눈 바로 아래 입꼬리가 올라간 환하게 웃는 미소 입
             sctx.save();
             sctx.beginPath();
-            sctx.moveTo(476, 424);
-            sctx.quadraticCurveTo(512, 444, 548, 424);
-            sctx.quadraticCurveTo(512, 434, 476, 424);
+            sctx.moveTo(472, 417);
+            sctx.quadraticCurveTo(512, 452, 552, 417);
+            sctx.quadraticCurveTo(512, 424, 472, 417);
             sctx.closePath();
-            sctx.fillStyle = '#8c3b20';
+            sctx.fillStyle = '#9f1239';
             sctx.fill();
 
+            // 앙증맞은 분홍 혀 포인트
             sctx.beginPath();
-            sctx.moveTo(474, 423);
-            sctx.quadraticCurveTo(512, 445, 550, 423);
-            sctx.strokeStyle = '#a85538';
+            sctx.ellipse(512, 434, 15, 7, 0, 0, Math.PI * 2);
+            sctx.fillStyle = '#fb7185';
+            sctx.fill();
+
+            // 양쪽 입꼬리가 살짝 올라간 미소 윤곽선
+            sctx.beginPath();
+            sctx.moveTo(469, 415);
+            sctx.quadraticCurveTo(512, 453, 555, 415);
+            sctx.strokeStyle = '#7c2d12';
             sctx.lineWidth = 3.2;
             sctx.lineCap = 'round';
             sctx.stroke();
