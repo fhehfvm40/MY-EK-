@@ -4790,21 +4790,21 @@ ${note.thoughts}
             drawCheekBlush(595, 415);
             drawCheekBlush(429, 415);
 
-            // 눈 바로 아래 넓은 스마일 입 (배꼽처럼 보이지 않도록 높이와 좌우 너비를 얼굴에 맞춤)
+            // 눈 바로 아래 아담하고 귀여운 미소 입
             sctx.save();
             sctx.beginPath();
-            sctx.moveTo(436, 424);
-            sctx.quadraticCurveTo(512, 466, 588, 424);
-            sctx.quadraticCurveTo(512, 444, 436, 424);
+            sctx.moveTo(476, 424);
+            sctx.quadraticCurveTo(512, 444, 548, 424);
+            sctx.quadraticCurveTo(512, 434, 476, 424);
             sctx.closePath();
-            sctx.fillStyle = '#7c2d12';
+            sctx.fillStyle = '#8c3b20';
             sctx.fill();
 
             sctx.beginPath();
-            sctx.moveTo(432, 422);
-            sctx.quadraticCurveTo(512, 468, 592, 422);
-            sctx.strokeStyle = '#9a3412';
-            sctx.lineWidth = 4;
+            sctx.moveTo(474, 423);
+            sctx.quadraticCurveTo(512, 445, 550, 423);
+            sctx.strokeStyle = '#a85538';
+            sctx.lineWidth = 3.2;
             sctx.lineCap = 'round';
             sctx.stroke();
             sctx.restore();
