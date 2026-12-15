@@ -4810,10 +4810,10 @@ ${note.thoughts}
             body.receiveShadow = true;
             group.add(body);
 
-            // 2. 입체 볼터치 & 3D 조각 미소 입 (빛과 그림자가 자연스럽게 지는 입술 + 입안)
+            // 2. 입체 볼터치 & 원작 특유의 도톰하고 귀여운 미소 입
             [
-                { x: -0.44, y: 1.33, z: 0.74 },
-                { x: 0.44, y: 1.27, z: 0.74 }
+                { x: -0.44, y: 1.32, z: 0.74 },
+                { x: 0.44, y: 1.25, z: 0.74 }
             ].forEach(c => {
                 const blush = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), blushMat);
                 blush.scale.set(1.3, 0.75, 0.25);
@@ -4821,24 +4821,28 @@ ${note.thoughts}
                 group.add(blush);
             });
 
+            // 입 안쪽 어두운 미소 곡선 (피부 표면 바깥쪽으로 선명하게 배치)
             const smileCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-0.24, 1.38, 0.76),
-                new THREE.Vector3(-0.10, 1.29, 0.82),
-                new THREE.Vector3(0.04, 1.27, 0.83),
-                new THREE.Vector3(0.18, 1.30, 0.80),
-                new THREE.Vector3(0.28, 1.36, 0.75)
+                new THREE.Vector3(-0.26, 1.37, 0.77),
+                new THREE.Vector3(-0.12, 1.27, 0.84),
+                new THREE.Vector3(0.02, 1.25, 0.85),
+                new THREE.Vector3(0.16, 1.28, 0.83),
+                new THREE.Vector3(0.28, 1.35, 0.77)
             ]);
-            const mouthCrease = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 20, 0.032, 10, false), mouthInnerMat);
+            const mouthCrease = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 24, 0.038, 10, false), mouthInnerMat);
             group.add(mouthCrease);
 
-            const upperLipCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-0.25, 1.40, 0.77),
-                new THREE.Vector3(-0.08, 1.33, 0.84),
-                new THREE.Vector3(0.08, 1.32, 0.84),
-                new THREE.Vector3(0.28, 1.38, 0.76)
-            ]);
-            const upperLip = new THREE.Mesh(new THREE.TubeGeometry(upperLipCurve, 18, 0.026, 8, false), lipMat);
-            group.add(upperLip);
+            // 중앙 입 안쪽 도톰한 음영 + 아래턱 도톰한 아랫입술 쿠션
+            const mouthCenterPocket = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), mouthInnerMat);
+            mouthCenterPocket.scale.set(1.75, 0.68, 0.45);
+            mouthCenterPocket.position.set(0.01, 1.27, 0.835);
+            mouthCenterPocket.rotation.z = -0.05;
+            group.add(mouthCenterPocket);
+
+            const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), lipMat);
+            lowerLip.scale.set(1.6, 0.55, 0.55);
+            lowerLip.position.set(0.01, 1.20, 0.815);
+            group.add(lowerLip);
 
             // 3. 입체 땡그란 눈 (Googly Eyes: 흰 외곽 테 + 볼록한 눈알 + 큰 동공 + 반짝임)
             const eyeSpecs = [
@@ -4917,23 +4921,31 @@ ${note.thoughts}
 
             group.add(helmetGroup);
 
-            // 5. 검정 작업 반바지 + 몸에 밀착된 안전 하네스 벨트 + 은색 버클
-            const lowerPants = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.68, 0.48, 28), pantsMat);
-            lowerPants.scale.set(1.02, 1.0, 0.93);
-            lowerPants.position.y = 0.74;
+            // 5. 검정 작업 반바지 (몸통 하부를 완전히 감싸도록 여유 반경 적용) + 허리 벨트 + 하네스
+            const pantsProfile = [
+                new THREE.Vector2(0.0, 0.45),
+                new THREE.Vector2(0.60, 0.49),
+                new THREE.Vector2(0.89, 0.74),
+                new THREE.Vector2(0.955, 0.99),
+                new THREE.Vector2(0.0, 0.99)
+            ];
+            const lowerPantsGeo = new THREE.LatheGeometry(pantsProfile, 32);
+            lowerPantsGeo.scale(1.025, 1.0, 0.935);
+            const lowerPants = new THREE.Mesh(lowerPantsGeo, pantsMat);
             lowerPants.castShadow = true;
+            lowerPants.receiveShadow = true;
             group.add(lowerPants);
 
-            const waistBelt = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.068, 10, 28), strapMat);
+            const waistBelt = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.072, 10, 28), strapMat);
             waistBelt.rotation.x = Math.PI / 2;
-            waistBelt.scale.set(1.04, 0.94, 1.0);
-            waistBelt.position.y = 0.96;
+            waistBelt.scale.set(1.05, 0.95, 1.0);
+            waistBelt.position.y = 0.97;
             group.add(waistBelt);
 
-            const centerBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.07), metalMat);
-            centerBuckle.position.set(0, 0.96, 0.84);
-            const buckleSlot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.08), strapMat);
-            buckleSlot.position.set(0, 0.96, 0.84);
+            const centerBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.08), metalMat);
+            centerBuckle.position.set(0, 0.97, 0.88);
+            const buckleSlot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.09), strapMat);
+            buckleSlot.position.set(0, 0.97, 0.88);
             group.add(centerBuckle, buckleSlot);
 
             // 몸통 곡선을 따라 V자/X자로 내려오는 양쪽 어깨 하네스 끈
@@ -4941,26 +4953,26 @@ ${note.thoughts}
                 const harnessCurve = new THREE.CatmullRomCurve3([
                     new THREE.Vector3(side * 0.42, 1.66, -0.35),
                     new THREE.Vector3(side * 0.56, 1.62, 0.25),
-                    new THREE.Vector3(side * 0.50, 1.30, 0.68),
-                    new THREE.Vector3(side * 0.14, 0.97, 0.83)
+                    new THREE.Vector3(side * 0.50, 1.30, 0.70),
+                    new THREE.Vector3(side * 0.14, 0.98, 0.87)
                 ]);
                 const strapMesh = new THREE.Mesh(new THREE.TubeGeometry(harnessCurve, 20, 0.048, 8, false), strapMat);
                 group.add(strapMesh);
 
                 const chestClip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.07), metalMat);
-                chestClip.position.set(side * 0.52, 1.44, 0.58);
+                chestClip.position.set(side * 0.52, 1.44, 0.60);
                 group.add(chestClip);
 
                 const waistClip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.07), metalMat);
-                waistClip.position.set(side * 0.44, 0.88, 0.77);
+                waistClip.position.set(side * 0.44, 0.88, 0.82);
                 group.add(waistClip);
             });
 
-            // 6. 통통한 양팔 + 손가락 + 오른손의 빨간 손잡이 펜치
+            // 6. 통통한 양팔 + 손에 쥔 빨간 손잡이 펜치(뺀치) 크게 위쪽으로 들기
             const makeArm = (isRightHand) => {
                 const armPivot = new THREE.Group();
                 const sign = isRightHand ? -1 : 1;
-                armPivot.position.set(sign * 0.84, 1.38, 0.08);
+                armPivot.position.set(sign * 0.86, 1.42, 0.08);
 
                 const armMesh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), skinMat);
                 armMesh.scale.set(0.95, 1.35, 0.95);
@@ -4973,32 +4985,34 @@ ${note.thoughts}
                 armPivot.add(handBall);
 
                 if (isRightHand) {
-                    armPivot.rotation.z = -0.45;
-                    armPivot.rotation.x = -0.35;
+                    // 이미지처럼 오른팔을 바깥쪽 위로 들어 올려 뺀치가 사방에서 선명히 보이도록 배치
+                    armPivot.rotation.z = -1.35;
+                    armPivot.rotation.x = -0.15;
 
                     const pliersGroup = new THREE.Group();
-                    pliersGroup.position.set(-0.06, -0.36, 0.14);
-                    pliersGroup.rotation.set(-0.5, 0.15, 0.25);
+                    pliersGroup.position.set(-0.04, -0.44, 0.10);
+                    pliersGroup.rotation.set(0.15, 0.15, -1.35);
+                    pliersGroup.scale.set(1.45, 1.45, 1.45);
 
-                    const handleL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.28, 10), pliersRedMat);
-                    handleL.position.set(-0.04, -0.12, 0);
-                    handleL.rotation.z = -0.22;
-                    const handleR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.28, 10), pliersRedMat);
-                    handleR.position.set(0.04, -0.12, 0);
-                    handleR.rotation.z = 0.22;
-                    const pivotJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12), metalMat);
+                    const handleL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.34, 10), pliersRedMat);
+                    handleL.position.set(-0.05, -0.14, 0);
+                    handleL.rotation.z = -0.24;
+                    const handleR = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.34, 10), pliersRedMat);
+                    handleR.position.set(0.05, -0.14, 0);
+                    handleR.rotation.z = 0.24;
+                    const pivotJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.055, 12), metalMat);
                     pivotJoint.rotation.x = Math.PI / 2;
-                    pivotJoint.position.set(0, 0.02, 0);
-                    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.19, 0.04), metalMat);
-                    jawL.position.set(-0.02, 0.13, 0);
+                    pivotJoint.position.set(0, 0.03, 0);
+                    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.23, 0.048), metalMat);
+                    jawL.position.set(-0.025, 0.16, 0);
                     jawL.rotation.z = 0.08;
-                    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.19, 0.04), metalMat);
-                    jawR.position.set(0.02, 0.13, 0);
+                    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.23, 0.048), metalMat);
+                    jawR.position.set(0.025, 0.16, 0);
                     jawR.rotation.z = -0.08;
                     pliersGroup.add(handleL, handleR, pivotJoint, jawL, jawR);
                     armPivot.add(pliersGroup);
                 } else {
-                    armPivot.rotation.z = 0.35;
+                    armPivot.rotation.z = 0.38;
                     armPivot.rotation.x = -0.18;
                 }
                 return armPivot;
