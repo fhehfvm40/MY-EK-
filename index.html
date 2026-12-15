@@ -5048,13 +5048,14 @@ ${note.thoughts}
                 armPivot.add(handBall);
 
                 if (isRightHand) {
-                    // 이미지처럼 오른팔을 바깥쪽 위로 들어 올려 손드릴이 사방에서 선명히 보이도록 배치
+                    // 이미지처럼 오른팔을 바깥쪽 위로 들어 올리고, 손드릴은 지면과 수평·정면으로 똑바로 들기
                     armPivot.rotation.z = -1.35;
-                    armPivot.rotation.x = -0.15;
+                    armPivot.rotation.x = 0;
 
                     const drillGroup = new THREE.Group();
-                    drillGroup.position.set(-0.04, -0.42, 0.12);
-                    drillGroup.rotation.set(0.15, 0.15, -1.35);
+                    drillGroup.position.set(-0.02, -0.40, 0.08);
+                    drillGroup.rotation.order = 'ZYX';
+                    drillGroup.rotation.set(0, -Math.PI / 2, 1.35);
                     drillGroup.scale.set(1.35, 1.35, 1.35);
 
                     const drillBodyMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.35, metalness: 0.15 });
