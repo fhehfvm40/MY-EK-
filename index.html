@@ -5022,7 +5022,43 @@ ${note.thoughts}
                 group.add(waistClip);
             });
 
-            // 6. 통통한 양팔 + 손에 쥔 빨간 손잡이 펜치(뺀치) 크게 위쪽으로 들기
+            // 5-1. 안전벨트 왼쪽 옆구리에 손드릴 홀스터(고정집) 및 드릴 장착
+            const drillBodyMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.35, metalness: 0.15 });
+            const drillGripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+
+            const holsterPocket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.18), strapMat);
+            holsterPocket.position.set(0.89, 0.90, 0.16);
+            group.add(holsterPocket);
+
+            const beltDrill = new THREE.Group();
+            beltDrill.position.set(0.94, 0.90, 0.18);
+            beltDrill.rotation.set(0.25, -Math.PI / 2 + 0.15, -0.35);
+            beltDrill.scale.set(1.05, 1.05, 1.05);
+
+            const bGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.24, 10), drillGripMat);
+            bGrip.position.set(0, -0.02, 0);
+            bGrip.rotation.z = 0.15;
+            const bBattery = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.13), drillGripMat);
+            bBattery.position.set(-0.02, -0.15, 0);
+            const bTrigger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.03), pliersRedMat);
+            bTrigger.position.set(0.05, 0.04, 0);
+            const bBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.32, 14), drillBodyMat);
+            bBarrel.rotation.z = -Math.PI / 2;
+            bBarrel.position.set(0.04, 0.14, 0);
+            const bRearCap = new THREE.Mesh(new THREE.SphereGeometry(0.084, 12, 10), drillGripMat);
+            bRearCap.scale.set(0.7, 1, 1);
+            bRearCap.position.set(-0.12, 0.14, 0);
+            const bChuck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.072, 0.12, 12), metalMat);
+            bChuck.rotation.z = -Math.PI / 2;
+            bChuck.position.set(0.25, 0.14, 0);
+            const bBit = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 0.24, 8), metalMat);
+            bBit.rotation.z = -Math.PI / 2;
+            bBit.position.set(0.42, 0.14, 0);
+
+            beltDrill.add(bGrip, bBattery, bTrigger, bBarrel, bRearCap, bChuck, bBit);
+            group.add(beltDrill);
+
+            // 6. 통통한 양팔 + 오른손에 빨간 손잡이 뺀치(펜치) 똑바로 들기
             const makeArm = (isRightHand) => {
                 const armPivot = new THREE.Group();
                 const sign = isRightHand ? -1 : 1;
@@ -5039,50 +5075,32 @@ ${note.thoughts}
                 armPivot.add(handBall);
 
                 if (isRightHand) {
-                    // 이미지처럼 오른팔을 바깥쪽 위로 들어 올리고, 손드릴은 지면과 수평·정면으로 똑바로 들기
                     armPivot.rotation.z = -1.35;
                     armPivot.rotation.x = 0;
 
-                    const drillGroup = new THREE.Group();
-                    drillGroup.position.set(-0.02, -0.40, 0.08);
-                    drillGroup.rotation.order = 'ZYX';
-                    drillGroup.rotation.set(0, -Math.PI / 2, 1.35);
-                    drillGroup.scale.set(1.35, 1.35, 1.35);
+                    const pliersGroup = new THREE.Group();
+                    pliersGroup.position.set(-0.02, -0.40, 0.08);
+                    pliersGroup.rotation.order = 'ZYX';
+                    pliersGroup.rotation.set(0.15, 0.1, 1.35);
+                    pliersGroup.scale.set(1.45, 1.45, 1.45);
 
-                    const drillBodyMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.35, metalness: 0.15 });
-                    const drillGripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-
-                    // 손잡이 + 하단 배터리 팩 + 방아쇠
-                    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.24, 10), drillGripMat);
-                    grip.position.set(0, -0.02, 0);
-                    grip.rotation.z = 0.15;
-
-                    const battery = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.13), drillGripMat);
-                    battery.position.set(-0.02, -0.15, 0);
-
-                    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.03), pliersRedMat);
-                    trigger.position.set(0.05, 0.04, 0);
-
-                    // 상단 전동 드릴 본체 (배럴)
-                    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.32, 14), drillBodyMat);
-                    barrel.rotation.z = -Math.PI / 2;
-                    barrel.position.set(0.04, 0.14, 0);
-
-                    const rearCap = new THREE.Mesh(new THREE.SphereGeometry(0.084, 12, 10), drillGripMat);
-                    rearCap.scale.set(0.7, 1, 1);
-                    rearCap.position.set(-0.12, 0.14, 0);
-
-                    // 은색 척(Chuck) & 길쭉한 드릴 비트
-                    const chuck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.072, 0.12, 12), metalMat);
-                    chuck.rotation.z = -Math.PI / 2;
-                    chuck.position.set(0.25, 0.14, 0);
-
-                    const drillBit = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 0.26, 8), metalMat);
-                    drillBit.rotation.z = -Math.PI / 2;
-                    drillBit.position.set(0.43, 0.14, 0);
-
-                    drillGroup.add(grip, battery, trigger, barrel, rearCap, chuck, drillBit);
-                    armPivot.add(drillGroup);
+                    const handleL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.34, 10), pliersRedMat);
+                    handleL.position.set(-0.05, -0.14, 0);
+                    handleL.rotation.z = -0.24;
+                    const handleR = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.34, 10), pliersRedMat);
+                    handleR.position.set(0.05, -0.14, 0);
+                    handleR.rotation.z = 0.24;
+                    const pivotJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.055, 12), metalMat);
+                    pivotJoint.rotation.x = Math.PI / 2;
+                    pivotJoint.position.set(0, 0.03, 0);
+                    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.23, 0.048), metalMat);
+                    jawL.position.set(-0.025, 0.16, 0);
+                    jawL.rotation.z = 0.08;
+                    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.23, 0.048), metalMat);
+                    jawR.position.set(0.025, 0.16, 0);
+                    jawR.rotation.z = -0.08;
+                    pliersGroup.add(handleL, handleR, pivotJoint, jawL, jawR);
+                    armPivot.add(pliersGroup);
                 } else {
                     armPivot.rotation.z = 0.38;
                     armPivot.rotation.x = -0.18;
@@ -5094,27 +5112,44 @@ ${note.thoughts}
             const rightArm = makeArm(false);
             group.add(leftArm, rightArm);
 
-            // 7. 짧은 검정 다리 & 발가락이 있는 귀여운 맨발
+            // 7. 짧은 검정 다리 & 튼튼한 안전화 (투박한 고무 밑창 + 발목 보호대 + 노란 포인트)
+            const bootLeatherMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.72 });
+            const bootSoleMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.9 });
+            const bootAccentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+
             const makeStubbyLeg = (lx) => {
                 const legPivot = new THREE.Group();
                 legPivot.position.set(lx, 0.50, 0);
 
-                const pantLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.20, 0.34, 14), pantsMat);
-                pantLeg.position.y = -0.17;
+                const pantLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.28, 14), pantsMat);
+                pantLeg.position.y = -0.14;
                 pantLeg.castShadow = true;
                 legPivot.add(pantLeg);
 
-                const foot = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 10), skinMat);
-                foot.scale.set(1.05, 0.62, 1.35);
-                foot.position.set(0, -0.39, 0.06);
-                foot.castShadow = true;
-                legPivot.add(foot);
+                // 안전화 발목 부츠
+                const bootAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.21, 0.18, 14), bootLeatherMat);
+                bootAnkle.position.set(0, -0.31, 0.02);
+                bootAnkle.castShadow = true;
+                legPivot.add(bootAnkle);
 
-                [-0.06, 0, 0.06].forEach(tx => {
-                    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), skinMat);
-                    toe.position.set(tx, -0.41, 0.25);
-                    legPivot.add(toe);
-                });
+                // 안전화 발등 & 앞코(스틸토 캡)
+                const bootBody = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), bootLeatherMat);
+                bootBody.scale.set(1.05, 0.68, 1.48);
+                bootBody.position.set(0, -0.39, 0.09);
+                bootBody.castShadow = true;
+                legPivot.add(bootBody);
+
+                // 안전화 노란 포인트 띠
+                const bootTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14), bootAccentMat);
+                bootTrim.position.set(0, -0.25, 0.02);
+                legPivot.add(bootTrim);
+
+                // 두꺼운 미끄럼방지 검정 밑창
+                const bootSole = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.075, 14), bootSoleMat);
+                bootSole.scale.set(1.06, 1.0, 1.48);
+                bootSole.position.set(0, -0.46, 0.09);
+                bootSole.castShadow = true;
+                legPivot.add(bootSole);
 
                 return legPivot;
             };
