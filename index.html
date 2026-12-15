@@ -4782,39 +4782,81 @@ ${note.thoughts}
             body.receiveShadow = true;
             group.add(body);
 
-            // 2. 볼터치 & 웃는 입
-            [-0.42, 0.42].forEach((cx, idx) => {
-                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), cheekMat);
-                cheek.scale.set(1.2, 0.8, 0.45);
-                cheek.position.set(cx, idx === 0 ? 1.33 : 1.29, 0.73);
-                group.add(cheek);
-            });
+            // 2. 얼굴 표정 텍스처 (볼터치 + 이미지와 동일한 살짝 기울어진 미소 입)
+            const faceCanvas = document.createElement('canvas');
+            faceCanvas.width = 512;
+            faceCanvas.height = 512;
+            const fctx = faceCanvas.getContext('2d');
+            fctx.clearRect(0, 0, 512, 512);
 
-            const smile = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.04, 8, 16, Math.PI * 0.72), mouthMat);
-            smile.position.set(0.02, 1.32, 0.76);
-            smile.rotation.z = Math.PI + Math.PI * 0.14;
-            smile.rotation.x = 0.25;
-            group.add(smile);
+            // 부드러운 볼터치
+            const drawBlush = (bx, by) => {
+                const grad = fctx.createRadialGradient(bx, by, 6, bx, by, 44);
+                grad.addColorStop(0, 'rgba(244, 114, 132, 0.45)');
+                grad.addColorStop(1, 'rgba(244, 114, 132, 0)');
+                fctx.fillStyle = grad;
+                fctx.beginPath();
+                fctx.arc(bx, by, 44, 0, Math.PI * 2);
+                fctx.fill();
+            };
+            drawBlush(150, 275);
+            drawBlush(365, 295);
 
-            // 3. 크고 귀여운 땡그란 눈 (좌우 살짝 다른 표정)
+            // 이미지와 동일한 살짝 기운 입체 미소 입 (어두운 입 안쪽 + 따뜻한 입술선)
+            fctx.save();
+            fctx.translate(258, 286);
+            fctx.rotate(0.14);
+            fctx.beginPath();
+            fctx.moveTo(-64, -12);
+            fctx.quadraticCurveTo(0, 32, 66, -10);
+            fctx.quadraticCurveTo(0, 12, -64, -12);
+            fctx.closePath();
+            fctx.fillStyle = '#7c2d12';
+            fctx.fill();
+
+            fctx.beginPath();
+            fctx.moveTo(-68, -14);
+            fctx.quadraticCurveTo(0, 34, 70, -12);
+            fctx.strokeStyle = '#b45309';
+            fctx.lineWidth = 7;
+            fctx.lineCap = 'round';
+            fctx.stroke();
+            fctx.restore();
+
+            const faceTex = new THREE.CanvasTexture(faceCanvas);
+            const faceOverlay = new THREE.Mesh(
+                new THREE.SphereGeometry(0.835, 24, 18, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.18, Math.PI * 0.56),
+                new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false })
+            );
+            faceOverlay.scale.set(1.06, 1.12, 0.96);
+            faceOverlay.position.y = 1.28;
+            group.add(faceOverlay);
+
+            // 3. 크고 톡 튀어나온 땡그란 눈 (Googly Eyes + 하이라이트)
             const eyeSpecs = [
-                { x: -0.30, y: 1.50, z: 0.68, r: 0.16 },
-                { x: 0.33, y: 1.42, z: 0.68, r: 0.15 }
+                { x: -0.29, y: 1.51, z: 0.72, r: 0.165, px: 0.02, py: -0.01 },
+                { x: 0.34, y: 1.38, z: 0.72, r: 0.155, px: -0.02, py: 0.01 }
             ];
             eyeSpecs.forEach(es => {
-                const whiteEye = new THREE.Mesh(new THREE.SphereGeometry(es.r, 16, 14), eyeWhiteMat);
+                const whiteEye = new THREE.Mesh(new THREE.SphereGeometry(es.r, 18, 14), eyeWhiteMat);
+                whiteEye.scale.set(1, 1, 0.68);
                 whiteEye.position.set(es.x, es.y, es.z);
                 group.add(whiteEye);
 
-                const pupil = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.54, 12, 10), pupilMat);
-                pupil.position.set(es.x, es.y - 0.01, es.z + es.r * 0.68);
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.58, 14, 12), pupilMat);
+                pupil.scale.set(1, 1, 0.65);
+                pupil.position.set(es.x + es.px, es.y + es.py, es.z + es.r * 0.48);
                 group.add(pupil);
+
+                const glint = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.18, 8, 8), eyeWhiteMat);
+                glint.position.set(es.x + es.px - es.r * 0.22, es.y + es.py + es.r * 0.22, es.z + es.r * 0.74);
+                group.add(glint);
             });
 
-            // 4. 노란 안전모 (돔 + 챙 + 상단 능선 + 십자 엠블럼)
+            // 4. 노란 안전모 (눈 바로 위로 푹 눌러쓴 핏 + 챙 + 상단 능선 + 십자 엠블럼)
             const helmetGroup = new THREE.Group();
-            helmetGroup.position.set(0, 1.72, -0.02);
-            helmetGroup.rotation.x = -0.10;
+            helmetGroup.position.set(0, 1.66, -0.02);
+            helmetGroup.rotation.x = -0.06;
 
             const helmetDome = new THREE.Mesh(
                 new THREE.SphereGeometry(0.84, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
