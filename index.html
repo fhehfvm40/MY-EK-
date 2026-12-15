@@ -4736,7 +4736,7 @@ ${note.thoughts}
 
         /* ======================== 점토 스타일 캐릭터 ======================== */
         function createClayCharacters() {
-            playerAvatarObj = buildClayFigure(0x16a34a, 0x78350f, '민우');
+            playerAvatarObj = buildTechnicianMascot('민우');
             // 탁 트인 보도블록 광장 남쪽 입구에서 연구소 및 마을을 바라보며 시작 (시야 가림 해결)
             playerAvatarObj.position.set(0, 0, 9.5);
             playerYaw = Math.PI; // 북쪽(마을 중앙 연구소 및 광장)을 정면으로 바라보도록 설정
@@ -4758,6 +4758,200 @@ ${note.thoughts}
                 outdoorGroup.add(npc);
                 npcObjects.push(npc);
             });
+        }
+
+        function buildTechnicianMascot(name) {
+            const group = new THREE.Group();
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe1c4, roughness: 0.72 });
+            const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.85 });
+            const mouthMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.6 });
+            const helmetMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.12 });
+            const helmetBandMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.82 });
+            const strapMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+            const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const pliersRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+
+            // 1. 통통한 계란형 몸통
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.82, 24, 20), skinMat);
+            body.scale.set(1.06, 1.12, 0.96);
+            body.position.y = 1.28;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            // 2. 볼터치 & 웃는 입
+            [-0.42, 0.42].forEach((cx, idx) => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), cheekMat);
+                cheek.scale.set(1.2, 0.8, 0.45);
+                cheek.position.set(cx, idx === 0 ? 1.33 : 1.29, 0.73);
+                group.add(cheek);
+            });
+
+            const smile = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.04, 8, 16, Math.PI * 0.72), mouthMat);
+            smile.position.set(0.02, 1.32, 0.76);
+            smile.rotation.z = Math.PI + Math.PI * 0.14;
+            smile.rotation.x = 0.25;
+            group.add(smile);
+
+            // 3. 크고 귀여운 땡그란 눈 (좌우 살짝 다른 표정)
+            const eyeSpecs = [
+                { x: -0.30, y: 1.50, z: 0.68, r: 0.16 },
+                { x: 0.33, y: 1.42, z: 0.68, r: 0.15 }
+            ];
+            eyeSpecs.forEach(es => {
+                const whiteEye = new THREE.Mesh(new THREE.SphereGeometry(es.r, 16, 14), eyeWhiteMat);
+                whiteEye.position.set(es.x, es.y, es.z);
+                group.add(whiteEye);
+
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.54, 12, 10), pupilMat);
+                pupil.position.set(es.x, es.y - 0.01, es.z + es.r * 0.68);
+                group.add(pupil);
+            });
+
+            // 4. 노란 안전모 (돔 + 챙 + 상단 능선 + 십자 엠블럼)
+            const helmetGroup = new THREE.Group();
+            helmetGroup.position.set(0, 1.72, -0.02);
+            helmetGroup.rotation.x = -0.10;
+
+            const helmetDome = new THREE.Mesh(
+                new THREE.SphereGeometry(0.84, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+                helmetMat
+            );
+            helmetDome.scale.set(1.03, 0.92, 1.05);
+            helmetDome.castShadow = true;
+            helmetGroup.add(helmetDome);
+
+            const helmetRidge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.18), helmetMat);
+            helmetRidge.position.set(0, 0.72, 0);
+            helmetGroup.add(helmetRidge);
+
+            const helmetRim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.055, 8, 24), helmetMat);
+            helmetRim.rotation.x = Math.PI / 2;
+            helmetRim.scale.set(1.03, 1.05, 1);
+            helmetGroup.add(helmetRim);
+
+            const helmetVisor = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.88, 0.94, 0.06, 20, 1, false, -Math.PI * 0.34, Math.PI * 0.68),
+                helmetMat
+            );
+            helmetVisor.position.set(0, -0.01, 0.16);
+            helmetVisor.rotation.x = 0.14;
+            helmetGroup.add(helmetVisor);
+
+            const helmetBand = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.08, 20), helmetBandMat);
+            helmetBand.position.y = -0.03;
+            helmetGroup.add(helmetBand);
+
+            const shieldPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.06), helmetMat);
+            shieldPlate.position.set(0, 0.38, 0.80);
+            shieldPlate.rotation.x = -0.35;
+            const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.03), eyeWhiteMat);
+            crossV.position.z = 0.03;
+            const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.03), eyeWhiteMat);
+            crossH.position.z = 0.03;
+            shieldPlate.add(crossV, crossH);
+            helmetGroup.add(shieldPlate);
+
+            group.add(helmetGroup);
+
+            // 5. 검정 작업 바지 + 허리 벨트 + X자 안전 하네스 + 은색 버클
+            const lowerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.64, 0.52, 20), pantsMat);
+            lowerBody.position.y = 0.72;
+            lowerBody.castShadow = true;
+            group.add(lowerBody);
+
+            const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.81, 0.80, 0.15, 22), strapMat);
+            waistBelt.position.y = 0.95;
+            group.add(waistBelt);
+
+            const centerBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.08), metalMat);
+            centerBuckle.position.set(0, 0.95, 0.79);
+            group.add(centerBuckle);
+
+            [-0.44, 0.44].forEach((sx, idx) => {
+                const strap = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.055, 8, 20, Math.PI * 1.15), strapMat);
+                strap.position.set(sx * 0.72, 1.32, 0);
+                strap.rotation.y = Math.PI / 2;
+                strap.rotation.z = idx === 0 ? -0.18 : 0.18;
+                group.add(strap);
+
+                const chestClip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.07), metalMat);
+                chestClip.position.set(sx * 0.98, 1.48, 0.58);
+                group.add(chestClip);
+
+                const waistClip = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.07), metalMat);
+                waistClip.position.set(sx * 0.85, 0.96, 0.72);
+                group.add(waistClip);
+            });
+
+            // 6. 짧은 양팔 (오른손에 빨간 손잡이 펜치 포함)
+            const armGeo = new THREE.SphereGeometry(0.19, 12, 12);
+            armGeo.scale(0.95, 1.35, 0.95);
+            armGeo.translate(0, -0.18, 0);
+
+            const leftArm = new THREE.Mesh(armGeo, skinMat);
+            leftArm.position.set(-0.84, 1.38, 0.05);
+            leftArm.rotation.z = -0.35;
+            leftArm.castShadow = true;
+
+            // 오른손(정면 기준 왼쪽 -X) 빨간 손잡이 펜치
+            const pliersGroup = new THREE.Group();
+            pliersGroup.position.set(-0.08, -0.30, 0.12);
+            pliersGroup.rotation.set(-0.6, 0.2, 0.35);
+
+            const handleL = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.26, 8), pliersRedMat);
+            handleL.position.set(-0.04, -0.11, 0);
+            handleL.rotation.z = -0.22;
+            const handleR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.26, 8), pliersRedMat);
+            handleR.position.set(0.04, -0.11, 0);
+            handleR.rotation.z = 0.22;
+            const pivotJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10), metalMat);
+            pivotJoint.rotation.x = Math.PI / 2;
+            pivotJoint.position.set(0, 0.02, 0);
+            const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.04), metalMat);
+            jawL.position.set(-0.022, 0.12, 0);
+            jawL.rotation.z = 0.08;
+            const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.04), metalMat);
+            jawR.position.set(0.022, 0.12, 0);
+            jawR.rotation.z = -0.08;
+            pliersGroup.add(handleL, handleR, pivotJoint, jawL, jawR);
+            leftArm.add(pliersGroup);
+            group.add(leftArm);
+
+            const rightArm = new THREE.Mesh(armGeo, skinMat);
+            rightArm.position.set(0.84, 1.38, 0.05);
+            rightArm.rotation.z = 0.35;
+            rightArm.castShadow = true;
+            group.add(rightArm);
+
+            // 7. 짧은 검정 다리 & 귀여운 맨발
+            const makeStubbyLeg = (lx) => {
+                const legPivot = new THREE.Group();
+                legPivot.position.set(lx, 0.50, 0);
+
+                const pantLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.34, 12), pantsMat);
+                pantLeg.position.y = -0.17;
+                pantLeg.castShadow = true;
+                legPivot.add(pantLeg);
+
+                const foot = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 10), skinMat);
+                foot.scale.set(1.05, 0.65, 1.35);
+                foot.position.set(0, -0.39, 0.06);
+                foot.castShadow = true;
+                legPivot.add(foot);
+
+                return legPivot;
+            };
+
+            const leftLeg = makeStubbyLeg(-0.34);
+            const rightLeg = makeStubbyLeg(0.34);
+            group.add(leftLeg, rightLeg);
+
+            group.userData = { isCharacter: true, name, leftArm, rightArm, leftLeg, rightLeg };
+            return group;
         }
 
         function buildClayFigure(shirtColor, hairColor, name, hasGlasses = false) {
