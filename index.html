@@ -4882,6 +4882,45 @@ ${note.thoughts}
                 group.add(eyeGroup);
             });
 
+            // 2-1. 귀여운 3D 뿔테 안경 (테두리 + 코받침 브리지 + 반투명 렌즈 + 안경다리)
+            const glassesFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.35 });
+            const lensMat = new THREE.MeshStandardMaterial({
+                color: 0xe0f2fe,
+                roughness: 0.08,
+                metalness: 0.25,
+                transparent: true,
+                opacity: 0.20,
+                depthWrite: false
+            });
+
+            eyeSpecs.forEach(es => {
+                const rimGroup = new THREE.Group();
+                rimGroup.position.set(es.x, es.y, es.z + 0.095);
+                rimGroup.rotation.y = es.rotY;
+
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.022, 10, 24), glassesFrameMat);
+                rimGroup.add(rim);
+
+                const lens = new THREE.Mesh(new THREE.CircleGeometry(0.182, 22), lensMat);
+                rimGroup.add(lens);
+
+                group.add(rimGroup);
+            });
+
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.032), glassesFrameMat);
+            bridge.position.set(0, 1.50, 0.855);
+            group.add(bridge);
+
+            [-1, 1].forEach(side => {
+                const templeCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(side * 0.47, 1.49, 0.76),
+                    new THREE.Vector3(side * 0.76, 1.50, 0.46),
+                    new THREE.Vector3(side * 0.84, 1.52, 0.02)
+                ]);
+                const temple = new THREE.Mesh(new THREE.TubeGeometry(templeCurve, 12, 0.018, 6, false), glassesFrameMat);
+                group.add(temple);
+            });
+
             // 4. 리얼한 노란 안전모 (곡선 챙 + 상단 능선 + 측면 리브 + 십자 방패 마크)
             const helmetGroup = new THREE.Group();
             helmetGroup.position.set(0, 1.65, -0.01);
