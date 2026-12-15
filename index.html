@@ -4777,7 +4777,7 @@ ${note.thoughts}
                 sctx.fillRect(rx, ry, 3, 3);
             }
 
-            // 정면(x=512, y=474 부근)에 부드러운 볼터치 & 원작과 같은 자연스러운 미소 그리기
+            // 정면(x=512, 눈 바로 아래 y=415~445 부근)에 부드러운 볼터치 & 넓고 환한 미소 입 그리기
             const drawCheekBlush = (cx, cy) => {
                 const g = sctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
                 g.addColorStop(0, 'rgba(244, 128, 144, 0.42)');
@@ -4787,33 +4787,24 @@ ${note.thoughts}
                 sctx.arc(cx, cy, 34, 0, Math.PI * 2);
                 sctx.fill();
             };
-            drawCheekBlush(584, 466);
-            drawCheekBlush(438, 484);
+            drawCheekBlush(595, 415);
+            drawCheekBlush(429, 415);
 
-            // 아랫입술 아래 은은한 그림자
-            const lipShadow = sctx.createRadialGradient(512, 502, 4, 512, 502, 34);
-            lipShadow.addColorStop(0, 'rgba(180, 108, 78, 0.28)');
-            lipShadow.addColorStop(1, 'rgba(180, 108, 78, 0)');
-            sctx.fillStyle = lipShadow;
-            sctx.beginPath();
-            sctx.ellipse(512, 502, 34, 14, -0.08, 0, Math.PI * 2);
-            sctx.fill();
-
-            // 원작의 도톰하고 자연스러운 미소 입 (양쪽 눈 아래 중앙에 고르게 정렬)
+            // 눈 바로 아래 넓은 스마일 입 (배꼽처럼 보이지 않도록 높이와 좌우 너비를 얼굴에 맞춤)
             sctx.save();
             sctx.beginPath();
-            sctx.moveTo(466, 468);
-            sctx.quadraticCurveTo(512, 502, 558, 468);
-            sctx.quadraticCurveTo(512, 486, 466, 468);
+            sctx.moveTo(436, 424);
+            sctx.quadraticCurveTo(512, 466, 588, 424);
+            sctx.quadraticCurveTo(512, 444, 436, 424);
             sctx.closePath();
             sctx.fillStyle = '#7c2d12';
             sctx.fill();
 
             sctx.beginPath();
-            sctx.moveTo(462, 466);
-            sctx.quadraticCurveTo(512, 504, 562, 466);
-            sctx.strokeStyle = '#a85538';
-            sctx.lineWidth = 4.5;
+            sctx.moveTo(432, 422);
+            sctx.quadraticCurveTo(512, 468, 592, 422);
+            sctx.strokeStyle = '#9a3412';
+            sctx.lineWidth = 4;
             sctx.lineCap = 'round';
             sctx.stroke();
             sctx.restore();
