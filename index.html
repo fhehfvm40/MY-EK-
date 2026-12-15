@@ -4915,15 +4915,33 @@ ${note.thoughts}
             helmetBand.position.y = -0.02;
             helmetGroup.add(helmetBand);
 
-            const shieldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.04, 6), helmetMat);
-            shieldPlate.rotation.x = Math.PI / 2 - 0.36;
-            shieldPlate.position.set(0, 0.37, 0.80);
-            const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.03), metalMat);
-            crossV.position.y = 0.025;
-            const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.03), metalMat);
-            crossH.position.y = 0.025;
-            shieldPlate.add(crossV, crossH);
-            helmetGroup.add(shieldPlate);
+            const ekCanvas = document.createElement('canvas');
+            ekCanvas.width = 256;
+            ekCanvas.height = 128;
+            const ectx = ekCanvas.getContext('2d');
+            ectx.fillStyle = '#0f172a';
+            ectx.fillRect(0, 0, 256, 128);
+            ectx.strokeStyle = '#38bdf8';
+            ectx.lineWidth = 8;
+            ectx.strokeRect(6, 6, 244, 116);
+            ectx.fillStyle = '#ffffff';
+            ectx.font = 'bold 74px "Inter", sans-serif';
+            ectx.textAlign = 'center';
+            ectx.textBaseline = 'middle';
+            ectx.fillText('E K', 128, 66);
+
+            const ekTex = new THREE.CanvasTexture(ekCanvas);
+            const ekPlate = new THREE.Mesh(
+                new THREE.BoxGeometry(0.42, 0.21, 0.04),
+                [
+                    helmetMat, helmetMat, helmetMat, helmetMat,
+                    new THREE.MeshStandardMaterial({ map: ekTex, roughness: 0.3, metalness: 0.15 }),
+                    helmetMat
+                ]
+            );
+            ekPlate.rotation.x = -0.34;
+            ekPlate.position.set(0, 0.36, 0.79);
+            helmetGroup.add(ekPlate);
 
             group.add(helmetGroup);
 
