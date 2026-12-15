@@ -4763,36 +4763,75 @@ ${note.thoughts}
         function buildTechnicianMascot(name) {
             const group = new THREE.Group();
 
-            // 벨벳/점토 느낌의 부드러운 피부 텍스처 (미세 노이즈 + 은은한 볼터치)
+            // 벨벳/점토 느낌의 부드러운 피부 + 얼굴 표정 텍스처 (1024x1024)
             const skinCanvas = document.createElement('canvas');
-            skinCanvas.width = 512;
-            skinCanvas.height = 512;
+            skinCanvas.width = 1024;
+            skinCanvas.height = 1024;
             const sctx = skinCanvas.getContext('2d');
             sctx.fillStyle = '#f8d5b8';
-            sctx.fillRect(0, 0, 512, 512);
-            for (let i = 0; i < 4500; i++) {
-                const rx = Math.random() * 512;
-                const ry = Math.random() * 512;
-                sctx.fillStyle = i % 2 === 0 ? 'rgba(255,245,235,0.16)' : 'rgba(222,168,130,0.12)';
-                sctx.fillRect(rx, ry, 2, 2);
+            sctx.fillRect(0, 0, 1024, 1024);
+            for (let i = 0; i < 6000; i++) {
+                const rx = Math.random() * 1024;
+                const ry = Math.random() * 1024;
+                sctx.fillStyle = i % 2 === 0 ? 'rgba(255,246,238,0.16)' : 'rgba(220,166,128,0.12)';
+                sctx.fillRect(rx, ry, 3, 3);
             }
+
+            // 정면(x=512, y=474 부근)에 부드러운 볼터치 & 원작과 같은 자연스러운 미소 그리기
+            const drawCheekBlush = (cx, cy) => {
+                const g = sctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+                g.addColorStop(0, 'rgba(244, 128, 144, 0.42)');
+                g.addColorStop(1, 'rgba(244, 128, 144, 0)');
+                sctx.fillStyle = g;
+                sctx.beginPath();
+                sctx.arc(cx, cy, 34, 0, Math.PI * 2);
+                sctx.fill();
+            };
+            drawCheekBlush(584, 466);
+            drawCheekBlush(438, 484);
+
+            // 아랫입술 아래 은은한 그림자
+            const lipShadow = sctx.createRadialGradient(512, 502, 4, 512, 502, 34);
+            lipShadow.addColorStop(0, 'rgba(180, 108, 78, 0.28)');
+            lipShadow.addColorStop(1, 'rgba(180, 108, 78, 0)');
+            sctx.fillStyle = lipShadow;
+            sctx.beginPath();
+            sctx.ellipse(512, 502, 34, 14, -0.08, 0, Math.PI * 2);
+            sctx.fill();
+
+            // 원작의 도톰하고 자연스러운 미소 입 (살짝 열린 따뜻한 입 안쪽 + 부드러운 입꼬리)
+            sctx.save();
+            sctx.beginPath();
+            sctx.moveTo(466, 472);
+            sctx.quadraticCurveTo(512, 504, 558, 462);
+            sctx.quadraticCurveTo(512, 486, 466, 472);
+            sctx.closePath();
+            sctx.fillStyle = '#7c2d12';
+            sctx.fill();
+
+            sctx.beginPath();
+            sctx.moveTo(462, 470);
+            sctx.quadraticCurveTo(512, 506, 562, 460);
+            sctx.strokeStyle = '#a85538';
+            sctx.lineWidth = 4.5;
+            sctx.lineCap = 'round';
+            sctx.stroke();
+            sctx.restore();
+
             const skinTex = new THREE.CanvasTexture(skinCanvas);
 
-            const skinMat = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.82, metalness: 0.02 });
-            const blushMat = new THREE.MeshStandardMaterial({ color: 0xf4979c, roughness: 0.88, transparent: true, opacity: 0.45 });
-            const mouthInnerMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65 });
-            const lipMat = new THREE.MeshStandardMaterial({ color: 0xd99b7e, roughness: 0.72 });
+            const skinMat = new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.80, metalness: 0.02 });
             const helmetMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.14 });
             const helmetInnerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
             const pantsMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
             const strapMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.62, metalness: 0.08 });
             const metalMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.22, metalness: 0.88 });
-            const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0.05 });
-            const pupilMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.12, metalness: 0.15 });
+            const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.04 });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
             const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
             const pliersRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.08 });
 
-            // 1. 이미지 특유의 통통한 서양배/계란형 몸통 (LatheGeometry)
+            // 1. 이미지 특유의 통통한 서양배/계란형 몸통 (LatheGeometry, 앞면이 u=0.5가 되도록 PI 회전)
             const profile = [
                 new THREE.Vector2(0.0, 0.48),
                 new THREE.Vector2(0.55, 0.52),
@@ -4803,74 +4842,41 @@ ${note.thoughts}
                 new THREE.Vector2(0.52, 1.92),
                 new THREE.Vector2(0.0, 2.02)
             ];
-            const bodyGeo = new THREE.LatheGeometry(profile, 32);
+            const bodyGeo = new THREE.LatheGeometry(profile, 36);
+            bodyGeo.rotateY(Math.PI);
             bodyGeo.scale(1.02, 1.0, 0.93);
             const body = new THREE.Mesh(bodyGeo, skinMat);
             body.castShadow = true;
             body.receiveShadow = true;
             group.add(body);
 
-            // 2. 입체 볼터치 & 원작 특유의 도톰하고 귀여운 미소 입
-            [
-                { x: -0.44, y: 1.32, z: 0.74 },
-                { x: 0.44, y: 1.25, z: 0.74 }
-            ].forEach(c => {
-                const blush = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), blushMat);
-                blush.scale.set(1.3, 0.75, 0.25);
-                blush.position.set(c.x, c.y, c.z);
-                group.add(blush);
-            });
-
-            // 입 안쪽 어두운 미소 곡선 (피부 표면 바깥쪽으로 선명하게 배치)
-            const smileCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-0.26, 1.37, 0.77),
-                new THREE.Vector3(-0.12, 1.27, 0.84),
-                new THREE.Vector3(0.02, 1.25, 0.85),
-                new THREE.Vector3(0.16, 1.28, 0.83),
-                new THREE.Vector3(0.28, 1.35, 0.77)
-            ]);
-            const mouthCrease = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 24, 0.038, 10, false), mouthInnerMat);
-            group.add(mouthCrease);
-
-            // 중앙 입 안쪽 도톰한 음영 + 아래턱 도톰한 아랫입술 쿠션
-            const mouthCenterPocket = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), mouthInnerMat);
-            mouthCenterPocket.scale.set(1.75, 0.68, 0.45);
-            mouthCenterPocket.position.set(0.01, 1.27, 0.835);
-            mouthCenterPocket.rotation.z = -0.05;
-            group.add(mouthCenterPocket);
-
-            const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), lipMat);
-            lowerLip.scale.set(1.6, 0.55, 0.55);
-            lowerLip.position.set(0.01, 1.20, 0.815);
-            group.add(lowerLip);
-
-            // 3. 입체 땡그란 눈 (Googly Eyes: 흰 외곽 테 + 볼록한 눈알 + 큰 동공 + 반짝임)
+            // 2. 입체 땡그란 눈 (겹침/깜빡임 없는 깔끔한 흰자위 + 큰 검은 동공 + 반짝임)
             const eyeSpecs = [
-                { x: -0.29, y: 1.54, z: 0.71, r: 0.165, px: 0.025, py: -0.015, rotY: -0.24 },
-                { x: 0.35, y: 1.41, z: 0.73, r: 0.155, px: -0.02, py: 0.015, rotY: 0.26 }
+                { x: -0.28, y: 1.54, z: 0.72, r: 0.155, px: 0.015, py: -0.01, rotY: -0.22 },
+                { x: 0.34, y: 1.42, z: 0.74, r: 0.148, px: -0.015, py: 0.01, rotY: 0.24 }
             ];
             eyeSpecs.forEach(es => {
                 const eyeGroup = new THREE.Group();
                 eyeGroup.position.set(es.x, es.y, es.z);
                 eyeGroup.rotation.y = es.rotY;
 
-                const eyeCup = new THREE.Mesh(new THREE.CylinderGeometry(es.r, es.r * 1.03, 0.07, 24), eyeWhiteMat);
-                eyeCup.rotation.x = Math.PI / 2;
-                eyeGroup.add(eyeCup);
+                const eyeBase = new THREE.Mesh(new THREE.CylinderGeometry(es.r, es.r * 1.02, 0.06, 24), eyeWhiteMat);
+                eyeBase.rotation.x = Math.PI / 2;
+                eyeGroup.add(eyeBase);
 
                 const eyeDome = new THREE.Mesh(new THREE.SphereGeometry(es.r, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), eyeWhiteMat);
                 eyeDome.rotation.x = Math.PI / 2;
-                eyeDome.scale.set(1, 0.45, 1);
+                eyeDome.scale.set(1, 0.24, 1);
                 eyeDome.position.z = 0.03;
                 eyeGroup.add(eyeDome);
 
-                const pupil = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.62, 16, 12), pupilMat);
-                pupil.scale.set(1, 1, 0.48);
-                pupil.position.set(es.px, es.py, 0.055);
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.56, 16, 12), pupilMat);
+                pupil.scale.set(1, 1, 0.35);
+                pupil.position.set(es.px, es.py, 0.072);
                 eyeGroup.add(pupil);
 
                 const glint = new THREE.Mesh(new THREE.SphereGeometry(es.r * 0.16, 8, 8), glintMat);
-                glint.position.set(es.px - es.r * 0.22, es.py + es.r * 0.22, 0.098);
+                glint.position.set(es.px - es.r * 0.22, es.py + es.r * 0.22, 0.105);
                 eyeGroup.add(glint);
 
                 group.add(eyeGroup);
