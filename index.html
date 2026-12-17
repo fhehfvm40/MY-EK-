@@ -13,12 +13,12 @@
     <meta name="theme-color" content="#0284c7">
     <meta name="description" content="3D 시공 기록 관리 & 나만의 인테리어 초록 섬마을 웹앱">
 
-    <!-- 귀여운 🏝️ 섬 모양 SVG 파비콘 & 홈 화면 터치 아이콘 -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%230284c7'/%3E%3Cpath d='M20 68 Q50 48 80 68 Q50 82 20 68 Z' fill='%23fde047'/%3E%3Cpath d='M26 65 Q50 50 74 65 Q50 78 26 65 Z' fill='%2322c55e'/%3E%3Ctext x='50' y='46' font-size='32' text-anchor='middle' dominant-baseline='middle'%3E🏝️%3C/text%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230284c7'/%3E%3Cpath d='M15 72 Q50 50 85 72 Q50 88 15 72 Z' fill='%2322c55e'/%3E%3Ctext x='50' y='44' font-size='38' text-anchor='middle' dominant-baseline='middle'%3E🏝️%3C/text%3E%3C/svg%3E">
+    <!-- 귀여운 🏝️ 섬 모양 파비콘 & 홈 화면 터치 아이콘 -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
 
-    <!-- 인라인 Web App Manifest -->
-    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%B4%88%EB%A1%9D%20%EC%84%AC%EB%A7%88%EC%9D%84%20(Green%20Island)%22%2C%22short_name%22%3A%22%EC%B4%88%EB%A1%9D%EC%84%AC%EB%A7%88%EC%9D%84%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22any%22%2C%22background_color%22%3A%22%230284c7%22%2C%22theme_color%22%3A%22%230284c7%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%253E%253Crect%20width%3D'100'%20height%3D'100'%20rx%3D'22'%20fill%3D'%25230284c7'%2F%253E%253Ctext%20x%3D'50'%20y%3D'52'%20font-size%3D'44'%20text-anchor%3D'middle'%20dominant-baseline%3D'middle'%253E%F0%9F%8F%9D%EF%B8%8F%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%20512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
+    <!-- 정식 Web App Manifest (홈 화면 설치 시 브라우저 배지 없는 독립 앱 설치용) -->
+    <link rel="manifest" href="./manifest.json">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -8261,16 +8261,8 @@ ${note.thoughts}
         /* ======================== PWA 설치 지원 ======================== */
         let deferredPrompt = null;
         function setupPWA() {
-            if ('serviceWorker' in navigator) {
-                try {
-                    const swCode = `
-                        self.addEventListener('install', e => self.skipWaiting());
-                        self.addEventListener('activate', e => clients.claim());
-                        self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
-                    `;
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-                } catch (e) {}
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
             }
 
             const btnInstall = document.getElementById('btn-pwa-install');
